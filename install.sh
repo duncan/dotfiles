@@ -41,6 +41,28 @@ setup_nodesource() {
   fi
 }
 
+is_ubuntu_24() (
+  local ID= VERSION_ID=
+  [ -r "$1" ] && . "$1" && [[ "$ID" == ubuntu && "$VERSION_ID" == 24.* ]]
+)
+
+unsupported_platform() {
+  echo "Full setup requires macOS 27 on Apple Silicon or Ubuntu 24.x. Use --links-only to install just the dotfiles." >&2
+  exit 1
+}
+
+install_if_missing() {
+  local name="$1" bin="$2" url="$3" shell="$4"
+
+  if [ ! -x "$bin" ] ; then
+    echo "📥 $name not found; installing it."
+    if ! curl -fsSL "$url" | "$shell" ; then
+      echo "$name installation failed. Rerun ./install.sh to retry." >&2
+      return 1
+    fi
+  fi
+}
+
 # Allow the installer functions to be exercised with temporary directories.
 if [[ "${BASH_SOURCE[0]}" != "$0" ]] ; then
   return
@@ -68,6 +90,7 @@ fi
 
 case "$(uname -s)" in
   Darwin)
+    [[ "$(uname -m)" == arm64 && "$(sw_vers -productVersion)" == 27.* ]] || unsupported_platform
     if [ ! -x /opt/homebrew/bin/brew ] ; then
       echo "🍺 Homebrew not found; installing it."
       /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -78,6 +101,7 @@ case "$(uname -s)" in
     ;;
 
   Linux)
+    is_ubuntu_24 /etc/os-release || unsupported_platform
     sudo apt-get update
     sudo apt-get install -y curl
 
@@ -98,7 +122,7 @@ case "$(uname -s)" in
     ;;
 
   *)
-    echo "⚠️  Unsupported OS $(uname -s); skipping packages."
+    unsupported_platform
     ;;
 esac
 
@@ -106,24 +130,19 @@ if [ -x "${RUSTUP:-}" ] && ! "$RUSTUP" default >/dev/null 2>&1 ; then
   "$RUSTUP" default stable
 fi
 
+install_links
+
 # VENDOR INSTALLERS
 #
 # For tools whose vendors recommend their own installer over a package
 # manager. These work on both macOS and Linux and keep themselves up to date.
 
-install_if_missing() {
-  local name="$1" bin="$2" url="$3" shell="$4"
-
-  if [ ! -x "$bin" ] ; then
-    echo "📥 $name not found; installing it."
-    curl -fsSL "$url" | "$shell"
-  fi
-}
-
-install_if_missing "Claude Code" "$HOME/.local/bin/claude" https://claude.ai/install.sh bash
-install_if_missing "Codex" "$HOME/.local/bin/codex" https://chatgpt.com/codex/install.sh sh
-
-install_links
+vendor_failed=0
+install_if_missing "Claude Code" "$HOME/.local/bin/claude" https://claude.ai/install.sh bash || vendor_failed=1
+install_if_missing "Codex" "$HOME/.local/bin/codex" https://chatgpt.com/codex/install.sh sh || vendor_failed=1
+if [ "$vendor_failed" -ne 0 ] ; then
+  exit 1
+fi
 
 # SAY GOODBYE
 

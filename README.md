@@ -4,8 +4,8 @@ Dotfiles are how you personalize a system. These are mine. They’ve changed a l
 
 # Target operating systems
 
-- macOS 26
-- Ubuntu 24
+- macOS 27 on Apple Silicon, with Homebrew in `/opt/homebrew`
+- Ubuntu 24.x
 
 # Install
 
@@ -21,5 +21,7 @@ cd ~/Source/dotfiles
 ```
 
 Run `./install.sh --links-only` to create or refresh the dotfile symlinks. This works offline and skips package installation and login shell changes.
+
+The full install sets up packages and links the dotfiles before installing Claude Code and Codex. If either tool fails, the installer names it and exits with an error. Rerun `./install.sh` to retry. It skips tools already installed in `~/.local/bin`.
 
 If a destination already contains a regular file or directory, the installer moves it into a unique backup directory alongside the destination and prints its path.

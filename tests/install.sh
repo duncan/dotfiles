@@ -7,8 +7,20 @@ repo="$(cd "$(dirname "$0")/.." && pwd -P)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
-# Simulate NodeSource writing its current file format on first install.
 source "$repo/install.sh"
+
+release="$scratch/os-release"
+printf 'ID=ubuntu\nVERSION_ID="24.04"\n' > "$release"
+is_ubuntu_24 "$release"
+for metadata in 'ID=debian VERSION_ID=24.04' 'ID=ubuntu VERSION_ID=22.04' 'ID=ubuntu' ; do
+  echo "$metadata" > "$release"
+  if is_ubuntu_24 "$release" ; then
+    echo "Unexpectedly accepted $metadata" >&2
+    exit 1
+  fi
+done
+
+# Simulate NodeSource writing its current file format on first install.
 sources="$scratch/sources"
 mkdir "$sources"
 curl() {
