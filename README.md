@@ -19,3 +19,7 @@ git clone https://github.com/duncan/dotfiles ~/Source/dotfiles
 cd ~/Source/dotfiles
 ./install.sh
 ```
+
+Run `./install.sh --links-only` to create or refresh the dotfile symlinks. This works offline and skips package installation and login shell changes.
+
+If a destination already contains a regular file or directory, the installer moves it into a unique backup directory alongside the destination and prints its path.

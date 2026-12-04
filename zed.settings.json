@@ -4,9 +4,11 @@
     "tool_permissions": {
       "tools": {
         "terminal": {
+          "default": "confirm",
           "always_allow": [
             {
-              "pattern": "^git\\b"
+              "pattern": "^git +(status|diff)$",
+              "case_sensitive": true
             }
           ]
         }
